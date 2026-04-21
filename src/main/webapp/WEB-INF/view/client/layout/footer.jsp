@@ -48,7 +48,7 @@
                     <a href="#"><img src="${env}/client/images/home/Icon/Twitter.png" alt="twitter"></a>
                 </li>
                 <li>
-                    <a href="https://www.facebook.com/nhatminh.dang.94"><img src="${env}/client/images/home/Icon/facebook.png" alt="facebook"></a>
+                    <a href="#"><img src="${env}/client/images/home/Icon/facebook.png" alt="facebook"></a>
                 </li>
                 <li>
                     <a href="#"><img src="${env}/client/images/home/Icon/Tiktok.png" alt="tiktok"></a>

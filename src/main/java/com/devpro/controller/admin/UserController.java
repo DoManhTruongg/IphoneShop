@@ -93,7 +93,7 @@ public class UserController {
     @PostMapping("/create")
     public String createUser(@ModelAttribute("newUser") @Valid UserCreateDto newUser,
                              BindingResult bindingResult,
-                             @RequestParam("nhatminhFile") MultipartFile file) {
+                             @RequestParam("imageFile") MultipartFile file) {
         List<FieldError> errors = bindingResult.getFieldErrors();
         for (FieldError error : errors ) {
             System.out.println (error.getField() + " - " + error.getDefaultMessage());
@@ -155,7 +155,7 @@ public class UserController {
 
     @PostMapping("/update")
     public String updateUserForm(@ModelAttribute("updateUser") UserUpdateDto updateUser,
-                                 @RequestParam("nhatminhFile") MultipartFile file) {
+                                 @RequestParam("imageFile") MultipartFile file) {
         User user = userService.findById(updateUser.getId());
         if (user != null) {
             user.setPhone(updateUser.getPhone());

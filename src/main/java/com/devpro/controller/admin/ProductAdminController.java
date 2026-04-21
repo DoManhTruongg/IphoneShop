@@ -93,8 +93,8 @@ public class ProductAdminController {
     //create
     @PostMapping("/create")
     public String productCreate(@ModelAttribute("newProduct") @Valid CreateProductDto createProductDto, BindingResult bindingResult
-                                , @RequestParam("nhatminhFile") MultipartFile file,
-                                @RequestParam("nhatminhImgFile")MultipartFile file1){
+                                , @RequestParam("imageFile") MultipartFile file,
+                                @RequestParam("imgFile")MultipartFile file1){
         List<FieldError> errors = bindingResult.getFieldErrors();
         for (FieldError error : errors ) {
             System.out.println (error.getField() + " - " + error.getDefaultMessage());
@@ -167,8 +167,8 @@ public class ProductAdminController {
         return "admin/products/update";
     }
     @PostMapping("/update")
-    public String updateProduct(@ModelAttribute("updateProduct") UpdateProductDto updateProductDto,  @RequestParam("nhatminhFile") MultipartFile file,
-                                @RequestParam("nhatminhImgFile")MultipartFile file1) {
+    public String updateProduct(@ModelAttribute("updateProduct") UpdateProductDto updateProductDto,  @RequestParam("imageFile") MultipartFile file,
+                                @RequestParam("imgFile")MultipartFile file1) {
         Product product = productService.findById(updateProductDto.getId());
         if(!file.isEmpty() && file != null) {
             String avatar = uploadService.handleSaveUploadFile("product", file);
