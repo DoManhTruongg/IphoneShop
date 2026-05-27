@@ -41,10 +41,10 @@ public class PayController {
     private CartItemRepository cartItemRepository;
 
     @Autowired
-    private ProductService  productService;
+    private ProductService productService;
 
     @Autowired
-    private VNPayService  vnpayService;
+    private VNPayService vnpayService;
 
     @Autowired
     private EmailService emailService;
@@ -53,75 +53,114 @@ public class PayController {
     private OrderRepository orderRepository;
 
     @PostMapping
-    public String payPage(@RequestParam("shipping") String typeShip, HttpServletRequest request, Model model) {
+    public String payPage(@RequestParam("shipping") String typeShip,
+            HttpServletRequest request,
+            Model model) {
+
         HttpSession session = request.getSession();
-        String type = (String)session.getAttribute("checkoutSource");
-        if(type.equals("cart")){
+        String type = (String) session.getAttribute("checkoutSource");
+
+        if (type == null) {
+            return "redirect:/client/payment/address";
+        }
+
+        // checkout từ cart
+        if (type.equals("cart")) {
+
             List<CartProduct> cartProducts = (List<CartProduct>) session.getAttribute("checkoutProducts");
-            Address address = this.addressRepository.findById((Integer) session.getAttribute("address") ).get();
+
+            Integer addressId = (Integer) session.getAttribute("address");
+
+            if (cartProducts == null || addressId == null) {
+                return "redirect:/client/payment/address";
+            }
+
+            Address address = addressRepository.findById(addressId).orElse(null);
+
+            if (address == null) {
+                return "redirect:/client/payment/address";
+            }
+
             Double thue = 5000.0;
             Double subTotal = 0.0;
+
             for (CartProduct cartProduct : cartProducts) {
-                subTotal += cartProduct.getProduct().getPrice()*cartProduct.getQuantity();
+                subTotal += cartProduct.getProduct().getPrice()
+                        * cartProduct.getQuantity();
             }
 
             Double total = subTotal + thue + Double.parseDouble(typeShip);
-            model.addAttribute("type", "cart");
+
             session.setAttribute("total", total);
+
+            model.addAttribute("type", "cart");
             model.addAttribute("products", cartProducts);
             model.addAttribute("typeShip", Integer.parseInt(typeShip));
             model.addAttribute("address", address);
             model.addAttribute("total", total);
             model.addAttribute("subTotal", subTotal);
             model.addAttribute("thue", thue);
-        }else {
-            int quatity = (Integer) session.getAttribute("productDetailQuanity");
-            int id = (Integer) session.getAttribute("productDetailId");
-            Product product = productService.findById(id);
-            Address address = this.addressRepository.findById((Integer) session.getAttribute("address") ).get();
+
+        }
+        // checkout từ product detail
+        else {
+
+            Integer quantity = (Integer) session.getAttribute("productDetailQuanity");
+            Integer productId = (Integer) session.getAttribute("productDetailId");
+            Integer addressId = (Integer) session.getAttribute("address");
+
+            if (quantity == null || productId == null || addressId == null) {
+                return "redirect:/client/payment/address";
+            }
+
+            Product product = productService.findById(productId);
+            Address address = addressRepository.findById(addressId).orElse(null);
+
+            if (product == null || address == null) {
+                return "redirect:/client/payment/address";
+            }
+
             Double thue = 5.0;
-            Double subTotal = product.getPrice() * quatity;
+            Double subTotal = product.getPrice() * quantity;
             Double total = subTotal + thue + Double.parseDouble(typeShip);
+
             session.setAttribute("total", total);
+
             model.addAttribute("product", product);
             model.addAttribute("typeShip", Integer.parseInt(typeShip));
             model.addAttribute("address", address);
             model.addAttribute("total", total);
             model.addAttribute("subTotal", subTotal);
             model.addAttribute("thue", thue);
-            model.addAttribute("price", product.getPrice()*quatity);
-            model.addAttribute("quantity", quatity);
+            model.addAttribute("price", product.getPrice() * quantity);
+            model.addAttribute("quantity", quantity);
         }
 
         return "client/checkout/payment";
     }
 
-    //Address
+    // Address
     @PostMapping("/address")
     public String addressPage(Model model,
-                              HttpServletRequest request,
-                              @RequestParam("selectedIds") String selectedIds,
-                              @RequestParam(value = "returnUrl", required = false) String urlBefore) {
+            HttpServletRequest request,
+            @RequestParam("selectedIds") String selectedIds,
+            @RequestParam(value = "returnUrl", required = false) String urlBefore) {
         HttpSession session = request.getSession();
         String email = (String) session.getAttribute("email");
-
 
         Map<Integer, Integer> productQuantities = Arrays.stream(selectedIds.split(","))
                 .map(pair -> pair.split(":"))
                 .collect(Collectors.toMap(
                         arr -> Integer.parseInt(arr[0]),
-                        arr -> Integer.parseInt(arr[1])
-                ));
+                        arr -> Integer.parseInt(arr[1])));
 
         User user = this.userService.getUserByEmail(email);
         if (user != null) {
 
             List<Address> addresses = this.addressRepository.findByUser(user);
 
-
             Cart cart = cartRepository.findByUser(user);
             List<CartProduct> cartProducts = cart.getCartProducts();
-
 
             List<CartProduct> selectedProducts = cartProducts.stream()
                     .filter(p -> productQuantities.containsKey(p.getProduct().getId()))
@@ -131,10 +170,8 @@ public class PayController {
                     })
                     .toList();
 
-
             session.setAttribute("checkoutProducts", selectedProducts);
             session.setAttribute("checkoutQuantities", productQuantities);
-
 
             model.addAttribute("addresses", addresses);
         }
@@ -144,9 +181,9 @@ public class PayController {
     }
 
     @PostMapping("/address/{id}")
-    public String addressProductDetail(Model model, @PathVariable("id") int id, HttpServletRequest request
-    , @RequestParam("quanity") String quantity
-    , @RequestParam(value = "returnUrl", required = false) String urlBefore) {
+    public String addressProductDetail(Model model, @PathVariable("id") int id, HttpServletRequest request,
+            @RequestParam("quanity") String quantity,
+            @RequestParam(value = "returnUrl", required = false) String urlBefore) {
         HttpSession session = request.getSession();
         session.setAttribute("productDetailId", id);
         session.setAttribute("checkoutSource", "detail");
@@ -164,8 +201,7 @@ public class PayController {
 
     @GetMapping("/address")
     public String addressGEtPage(Model model,
-                              HttpServletRequest request
-                              ) {
+            HttpServletRequest request) {
         HttpSession session = request.getSession();
         String email = (String) session.getAttribute("email");
         User user = this.userService.getUserByEmail(email);
@@ -179,20 +215,18 @@ public class PayController {
     }
 
     @GetMapping("/address/creates")
-    public String pageCreateAddress(Model model)
-    {
+    public String pageCreateAddress(Model model) {
         Address address = new Address();
-        model.addAttribute("newAddress",address);
-        return  "client/checkout/addresses/create";
+        model.addAttribute("newAddress", address);
+        return "client/checkout/addresses/create";
     }
 
     @PostMapping("/address/create")
-    public String createAddress(@ModelAttribute("newAddress") Address address, HttpServletRequest request)
-    {
+    public String createAddress(@ModelAttribute("newAddress") Address address, HttpServletRequest request) {
         HttpSession session = request.getSession();
         String email = (String) session.getAttribute("email");
         User user = this.userService.getUserByEmail(email);
-        if(user!=null){
+        if (user != null) {
             address.setUser(user);
         }
         this.addressRepository.save(address);
@@ -200,18 +234,16 @@ public class PayController {
     }
 
     @GetMapping("/address/updates/{id}")
-    public String pageUpdateAddress(@PathVariable("id") int id, Model model)
-    {
+    public String pageUpdateAddress(@PathVariable("id") int id, Model model) {
         Address address = this.addressRepository.findById(id);
-        model.addAttribute("updateAddress",address);
+        model.addAttribute("updateAddress", address);
         return "client/checkout/addresses/update";
     }
 
     @PostMapping("/address/update")
-    public String updateAddress(@ModelAttribute("updateAddress") Address address)
-    {
+    public String updateAddress(@ModelAttribute("updateAddress") Address address) {
         Address oldAddress = this.addressRepository.findById(address.getId()).get();
-        if(oldAddress!=null){
+        if (oldAddress != null) {
             oldAddress.setLocation(address.getLocation());
             oldAddress.setDetailDesc(address.getDetailDesc());
             oldAddress.setShortDesc(address.getShortDesc());
@@ -221,35 +253,32 @@ public class PayController {
     }
 
     @GetMapping("/address/deletes/{id}")
-    public String deleteAddress(@PathVariable("id") int id)
-    {
+    public String deleteAddress(@PathVariable("id") int id) {
         this.addressRepository.deleteById(id);
         return "redirect:/client/payment/address";
     }
-//Shipping
+
+    // Shipping
     @PostMapping("/shipping")
-    public String shippingPage(@RequestParam("addressId") String addressId, HttpServletRequest request)
-    {
+    public String shippingPage(@RequestParam("addressId") String addressId, HttpServletRequest request) {
         HttpSession session = request.getSession();
-        session.setAttribute("address",Integer.parseInt(addressId));
+        session.setAttribute("address", Integer.parseInt(addressId));
         return "client/checkout/shipping";
     }
+
     @GetMapping("/get/shipping")
-    public String shippingGetPage()
-    {
+    public String shippingGetPage() {
         return "client/checkout/shipping";
     }
 
     @GetMapping("/checkout/success")
-    public  String checkoutSuccessPage(
+    public String checkoutSuccessPage(
             @RequestParam("vnp_ResponseCode") Optional<String> vnpayResponse,
             @RequestParam("vnp_TxnRef") Optional<String> paymentRef,
-            HttpServletRequest request
-    )
-    {
+            HttpServletRequest request) {
 
-        if(vnpayResponse.isPresent() && paymentRef.isPresent()){
-            String paymentStatus = vnpayResponse.get().equals("00")?"PAYMENT_SUCCEED":"PAYMENT_FAILED";
+        if (vnpayResponse.isPresent() && paymentRef.isPresent()) {
+            String paymentStatus = vnpayResponse.get().equals("00") ? "PAYMENT_SUCCEED" : "PAYMENT_FAILED";
             this.productService.updatePayment(paymentRef.get(), paymentStatus);
         }
         HttpSession session = request.getSession();
@@ -262,18 +291,17 @@ public class PayController {
         return "client/checkout/checkoutsuccess";
     }
 
-
     @PostMapping("/checkout")
     public String checkout(@RequestParam("paymentMethod") String paymentType, HttpServletRequest request,
-                           @RequestParam("totalPrice") String totalPrice) throws UnsupportedEncodingException {
+            @RequestParam("totalPrice") String totalPrice) throws UnsupportedEncodingException {
         HttpSession session = request.getSession();
         User currentUser = new User();
         int id = (int) session.getAttribute("id");
         currentUser.setId(id);
-        Address address = this.addressRepository.findById ((Integer) session.getAttribute("address")).get();
+        Address address = this.addressRepository.findById((Integer) session.getAttribute("address")).get();
         final String uuid = UUID.randomUUID().toString().replace("-", "");
         this.productService.handlePlaceOrder(currentUser, address, session, paymentType, uuid);
-        if(!paymentType.equals("COD")){
+        if (!paymentType.equals("COD")) {
             String ip = vnpayService.getIpAddress(request);
             String vnpUrl = this.vnpayService.generateVNPayURL(Double.parseDouble(totalPrice), uuid, ip);
             return "redirect:" + vnpUrl;
